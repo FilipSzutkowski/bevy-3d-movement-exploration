@@ -1,6 +1,10 @@
 use std::{f32::consts::PI, time::Duration};
 
-use bevy::{prelude::*, world_serialization::WorldInstanceReady};
+use bevy::{
+    dev_tools::infinite_grid::{InfiniteGrid, InfiniteGridPlugin},
+    prelude::*,
+    world_serialization::WorldInstanceReady,
+};
 
 const MANNEQUIN_PATH: &str = "characters/mannequin.glb";
 
@@ -20,7 +24,7 @@ struct CharacterAnimator {
     jog: AnimationNodeIndex,
 }
 
-#[derive(Component, Default)]
+#[derive(Component, Default, PartialEq)]
 struct Velocity(Vec3);
 
 #[derive(Component)]
@@ -33,7 +37,7 @@ fn main() {
             brightness: 2000.,
             ..default()
         })
-        .add_plugins(DefaultPlugins)
+        .add_plugins((DefaultPlugins, InfiniteGridPlugin))
         .add_systems(Startup, setup)
         .add_systems(Update, load_character_models)
         .add_systems(
@@ -43,12 +47,9 @@ fn main() {
         .run();
 }
 
-fn setup(
-    mut commands: Commands,
-    assets: Res<AssetServer>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-) {
+fn setup(mut commands: Commands, assets: Res<AssetServer>) {
+    commands.spawn(InfiniteGrid);
+
     info!("mannequin model at: {}", MANNEQUIN_PATH);
     commands.spawn((
         Player,
@@ -62,12 +63,6 @@ fn setup(
     commands.spawn((
         Camera3d::default(),
         Transform::from_translation(Vec3::new(0.0, 4.0, 6.0)).looking_at(Vec3::Y, Vec3::Y),
-    ));
-
-    // Plane
-    commands.spawn((
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(500000.0, 500000.0))),
-        MeshMaterial3d(materials.add(Color::srgb(0.43, 0.18, 0.2))),
     ));
 }
 
@@ -95,9 +90,6 @@ fn load_character_models(
             "Available animations: {:?}",
             gltf.named_animations.keys().collect::<Vec<_>>()
         );
-
-        // Idle_Loop
-        // Jog_Fwd_Loop
 
         let clip = |name: &str| {
             gltf.named_animations
@@ -202,8 +194,12 @@ fn read_keyboard_input(
         pressed(KeyCode::KeyS) - pressed(KeyCode::KeyW),
     );
 
+    let new_velocity = direction.normalize_or_zero();
+
     for mut velocity in &mut players {
-        velocity.0 = direction.normalize_or_zero();
+        if velocity.set_if_neq(Velocity(new_velocity)) {
+            info!("Velocity {:?}", velocity.0)
+        }
     }
 }
 
