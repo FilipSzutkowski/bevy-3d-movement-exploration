@@ -1,13 +1,22 @@
 use bevy::prelude::*;
 
-use crate::character::{MovementConfig, PendingModel, Velocity};
+use crate::character::{CharacterSet, MovementConfig, PendingModel, Velocity};
 
 const MANNEQUIN_PATH: &str = "characters/mannequin.glb";
 
 #[derive(Component)]
-pub struct Player;
+struct Player;
 
-pub fn spawn_player(mut commands: Commands, assets: Res<AssetServer>) {
+pub struct PlayerPlugin;
+
+impl Plugin for PlayerPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Startup, spawn_player)
+            .add_systems(Update, read_keyboard_input.in_set(CharacterSet::Input));
+    }
+}
+
+fn spawn_player(mut commands: Commands, assets: Res<AssetServer>) {
     info!("mannequin model at: {}", MANNEQUIN_PATH);
     commands.spawn((
         Name::new("Mannequin"),
@@ -20,7 +29,7 @@ pub fn spawn_player(mut commands: Commands, assets: Res<AssetServer>) {
     ));
 }
 
-pub fn read_keyboard_input(
+fn read_keyboard_input(
     keyboard: Res<ButtonInput<KeyCode>>,
     mut players: Query<(&mut Velocity, &MovementConfig), With<Player>>,
 ) {

@@ -12,7 +12,7 @@ struct CharacterRig {
 }
 
 #[derive(Debug, Component, Clone, Copy, Reflect)]
-pub struct CharacterAnimator {
+struct CharacterAnimator {
     character: Entity,
     idle: AnimationNodeIndex,
     jog: AnimationNodeIndex,
@@ -26,7 +26,33 @@ pub struct MovementConfig {
 #[derive(Component, Default, PartialEq, Reflect)]
 pub struct Velocity(pub Vec3);
 
-pub fn load_character_models(
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum CharacterSet {
+    Input,
+    Movement,
+    Animation,
+}
+
+pub struct CharacterPlugin;
+
+impl Plugin for CharacterPlugin {
+    fn build(&self, app: &mut App) {
+        app.configure_sets(
+            Update,
+            (
+                CharacterSet::Input,
+                CharacterSet::Movement,
+                CharacterSet::Animation,
+            )
+                .chain(),
+        )
+        .add_systems(Update, load_character_models)
+        .add_systems(Update, move_characters.in_set(CharacterSet::Movement))
+        .add_systems(Update, update_animations.in_set(CharacterSet::Animation));
+    }
+}
+
+fn load_character_models(
     mut commands: Commands,
     assets: Res<AssetServer>,
     gltfs: Res<Assets<Gltf>>,
@@ -108,7 +134,7 @@ fn bind_character_animation_players(
     }
 }
 
-pub fn update_animations(
+fn update_animations(
     characters: Query<&Velocity>,
     mut animators: Query<(
         &CharacterAnimator,
@@ -138,7 +164,7 @@ pub fn update_animations(
     }
 }
 
-pub fn move_characters(time: Res<Time>, mut characters: Query<(&Velocity, &mut Transform)>) {
+fn move_characters(time: Res<Time>, mut characters: Query<(&Velocity, &mut Transform)>) {
     let dt = time.delta_secs();
 
     for (velocity, mut transform) in &mut characters {

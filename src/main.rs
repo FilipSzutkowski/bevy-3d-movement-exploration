@@ -4,10 +4,7 @@ use bevy::{
 };
 use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
-use crate::{
-    character::{load_character_models, move_characters, update_animations},
-    player::{read_keyboard_input, spawn_player},
-};
+use crate::{character::CharacterPlugin, player::PlayerPlugin};
 
 mod character;
 mod player;
@@ -21,12 +18,8 @@ fn main() {
         })
         .add_plugins((DefaultPlugins, InfiniteGridPlugin))
         .add_plugins((EguiPlugin::default(), WorldInspectorPlugin::new()))
-        .add_systems(Startup, (setup, spawn_player))
-        .add_systems(Update, load_character_models)
-        .add_systems(
-            Update,
-            (read_keyboard_input, move_characters, update_animations).chain(),
-        )
+        .add_plugins((CharacterPlugin, PlayerPlugin))
+        .add_systems(Startup, setup)
         .run();
 }
 
