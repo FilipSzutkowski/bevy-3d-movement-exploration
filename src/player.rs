@@ -6,7 +6,7 @@ use crate::{
 };
 
 const MANNEQUIN_PATH: &str = "characters/mannequin.glb";
-const CAMERA_OFFSET: Vec3 = Vec3::new(0.0, 4.0, 6.0);
+const CAMERA_OFFSET: Vec3 = Vec3::new(0.0, 3.5, 6.0);
 
 #[derive(Component)]
 struct Player;
@@ -42,7 +42,7 @@ fn spawn_player(mut commands: Commands, assets: Res<AssetServer>) {
     commands.spawn((
         Name::new("PlayerCamera"),
         Camera3d::default(),
-        Transform::from_translation(CAMERA_OFFSET).looking_at(Vec3::Y, Vec3::Y),
+        Transform::from_translation(CAMERA_OFFSET).looking_at(Vec3::new(0., 1.5, 0.), Vec3::Y),
         FollowCamera {
             target: player,
             offset: CAMERA_OFFSET,
