@@ -5,26 +5,27 @@ use bevy::{
     prelude::*,
     world_serialization::WorldInstanceReady,
 };
+use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
 const MANNEQUIN_PATH: &str = "characters/mannequin.glb";
 
 #[derive(Debug, Component)]
 struct PendingModel(Handle<Gltf>);
 
-#[derive(Debug, Component)]
+#[derive(Debug, Component, Reflect)]
 struct CharacterRig {
     graph_handle: Handle<AnimationGraph>,
     animator: CharacterAnimator,
 }
 
-#[derive(Debug, Component, Clone, Copy)]
+#[derive(Debug, Component, Clone, Copy, Reflect)]
 struct CharacterAnimator {
     character: Entity,
     idle: AnimationNodeIndex,
     jog: AnimationNodeIndex,
 }
 
-#[derive(Component, Default, PartialEq)]
+#[derive(Component, Default, PartialEq, Reflect)]
 struct Velocity(Vec3);
 
 #[derive(Component)]
@@ -38,6 +39,7 @@ fn main() {
             ..default()
         })
         .add_plugins((DefaultPlugins, InfiniteGridPlugin))
+        .add_plugins((EguiPlugin::default(), WorldInspectorPlugin::new()))
         .add_systems(Startup, setup)
         .add_systems(Update, load_character_models)
         .add_systems(
@@ -52,6 +54,7 @@ fn setup(mut commands: Commands, assets: Res<AssetServer>) {
 
     info!("mannequin model at: {}", MANNEQUIN_PATH);
     commands.spawn((
+        Name::new("Mannequin"),
         Player,
         Transform::default(),
         Visibility::default(),
