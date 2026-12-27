@@ -168,6 +168,10 @@ fn move_characters(time: Res<Time>, mut characters: Query<(&Velocity, &mut Trans
     let dt = time.delta_secs();
 
     for (velocity, mut transform) in &mut characters {
+        if velocity.0 == Vec3::ZERO {
+            continue;
+        }
+
         transform.translation += velocity.0 * dt;
 
         if velocity.0.length_squared() > 0.001 {
