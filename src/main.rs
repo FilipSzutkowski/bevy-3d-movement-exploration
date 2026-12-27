@@ -191,7 +191,7 @@ fn update_animations(
 
 fn read_keyboard_input(
     keyboard: Res<ButtonInput<KeyCode>>,
-    mut players: Query<&mut Velocity, With<Player>>,
+    mut players: Query<(&mut Velocity, &MovementConfig), With<Player>>,
 ) {
     let pressed = |key| {
         if keyboard.pressed(key) { 1.0 } else { 0.0 }
@@ -203,24 +203,21 @@ fn read_keyboard_input(
         pressed(KeyCode::KeyS) - pressed(KeyCode::KeyW),
     );
 
-    let new_velocity = direction.normalize_or_zero();
+    let direction = direction.normalize_or_zero();
 
-    for mut velocity in &mut players {
+    for (mut velocity, movement_config) in &mut players {
+        let new_velocity = direction * movement_config.run_speed;
+
         if velocity.set_if_neq(Velocity(new_velocity)) {
             info!("Velocity {:?}", velocity.0)
         }
     }
 }
 
-fn move_characters(
-    time: Res<Time>,
-    mut characters: Query<(&mut Velocity, &MovementConfig, &mut Transform)>,
-) {
+fn move_characters(time: Res<Time>, mut characters: Query<(&Velocity, &mut Transform)>) {
     let dt = time.delta_secs();
 
-    for (mut velocity, movement_config, mut transform) in &mut characters {
-        velocity.0 *= movement_config.run_speed;
-
+    for (velocity, mut transform) in &mut characters {
         transform.translation += velocity.0 * dt;
 
         if velocity.0.length_squared() > 0.001 {
