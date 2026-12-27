@@ -36,7 +36,10 @@ fn main() {
         .add_plugins(DefaultPlugins)
         .add_systems(Startup, setup)
         .add_systems(Update, load_character_models)
-        .add_systems(Update, update_animations)
+        .add_systems(
+            Update,
+            (read_keyboard_input, move_characters, update_animations).chain(),
+        )
         .run();
 }
 
@@ -181,6 +184,33 @@ fn update_animations(
             transitions
                 .play(&mut player, desired_animation, Duration::from_millis(150))
                 .repeat();
+        }
+    }
+}
+
+fn read_keyboard_input(
+    keyboard: Res<ButtonInput<KeyCode>>,
+    mut players: Query<&mut Velocity, With<Player>>,
+) {
+    let pressed = |key| {
+        if keyboard.pressed(key) { 1.0 } else { 0.0 }
+    };
+
+    let direction = Vec3::new(
+        pressed(KeyCode::KeyD) - pressed(KeyCode::KeyA),
+        0.0,
+        pressed(KeyCode::KeyS) - pressed(KeyCode::KeyW),
+    );
+
+    for mut velocity in &mut players {
+        velocity.0 = direction.normalize_or_zero();
+    }
+}
+
+fn move_characters(mut characters: Query<(&Velocity, &mut Transform)>) {
+    for (velocity, mut transform) in &mut characters {
+        if velocity.0.length_squared() > 0.001 {
+            transform.look_to(velocity.0, Vec3::Y);
         }
     }
 }
