@@ -25,6 +25,11 @@ struct CharacterAnimator {
     jog: AnimationNodeIndex,
 }
 
+#[derive(Debug, Component, Reflect)]
+struct MovementConfig {
+    run_speed: f32,
+}
+
 #[derive(Component, Default, PartialEq, Reflect)]
 struct Velocity(Vec3);
 
@@ -59,6 +64,7 @@ fn setup(mut commands: Commands, assets: Res<AssetServer>) {
         Transform::default(),
         Visibility::default(),
         Velocity::default(),
+        MovementConfig { run_speed: 5.36 },
         PendingModel(assets.load(MANNEQUIN_PATH)),
     ));
 
@@ -206,8 +212,17 @@ fn read_keyboard_input(
     }
 }
 
-fn move_characters(mut characters: Query<(&Velocity, &mut Transform)>) {
-    for (velocity, mut transform) in &mut characters {
+fn move_characters(
+    time: Res<Time>,
+    mut characters: Query<(&mut Velocity, &MovementConfig, &mut Transform)>,
+) {
+    let dt = time.delta_secs();
+
+    for (mut velocity, movement_config, mut transform) in &mut characters {
+        velocity.0 *= movement_config.run_speed;
+
+        transform.translation += velocity.0 * dt;
+
         if velocity.0.length_squared() > 0.001 {
             transform.look_to(velocity.0, Vec3::Y);
         }
